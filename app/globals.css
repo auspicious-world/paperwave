@@ -1,26 +1,33 @@
 @import "tailwindcss";
 
+/* Palette: Butter Yellow / Chocolate / Cobalt */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --butter: #fdd77a;
+  --chocolate: #421e0e;
+  --cobalt: #0f41b5;
+  --cobalt-dark: #0b3290;
+  --cream: #fff6df;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-butter: var(--butter);
+  --color-chocolate: var(--chocolate);
+  --color-cobalt: var(--cobalt);
+  --color-cobalt-dark: var(--cobalt-dark);
+  --color-cream: var(--cream);
+  --color-background: var(--butter);
+  --color-foreground: var(--chocolate);
+  --font-sans: var(--font-inter), Arial, Helvetica, sans-serif;
+  --font-display: var(--font-display-serif), Georgia, serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--butter);
+  color: var(--chocolate);
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background: var(--cobalt);
+  color: #fff;
 }

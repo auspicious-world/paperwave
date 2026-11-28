@@ -11,10 +11,10 @@ interface CardPreviewProps {
 }
 
 const occasionThemes: Record<string, { bg: string; accent: string; label: string; emoji: string; pattern: string }> = {
-  birthday: { bg: "#FFFBEB", accent: "#F59E0B", label: "Happy Birthday!", emoji: "🎂", pattern: "✦ ✦ ✦" },
-  "thank you": { bg: "#FFF1F2", accent: "#FB7185", label: "Thank You", emoji: "🌸", pattern: "✿ ✿ ✿" },
-  congratulations: { bg: "#F5F3FF", accent: "#8B5CF6", label: "Congratulations!", emoji: "🎉", pattern: "★ ★ ★" },
-  "just because": { bg: "#F0FDFA", accent: "#14B8A6", label: "Just Because", emoji: "💌", pattern: "♡ ♡ ♡" },
+  birthday: { bg: "#FFF6DF", accent: "#0F41B5", label: "Happy Birthday!", emoji: "🎂", pattern: "✦ ✦ ✦" },
+  "thank you": { bg: "#FDD77A", accent: "#421E0E", label: "Thank You", emoji: "🌸", pattern: "✿ ✿ ✿" },
+  congratulations: { bg: "#FFF6DF", accent: "#421E0E", label: "Congratulations!", emoji: "🎉", pattern: "★ ★ ★" },
+  "just because": { bg: "#FDD77A", accent: "#0F41B5", label: "Just Because", emoji: "💌", pattern: "♡ ♡ ♡" },
 };
 
 const FACES = ["Front", "Inside Left", "Inside Right", "Back"] as const;
@@ -28,15 +28,15 @@ export function CardPreview({ generatedImage, cardText, occasion, recipientName,
   return (
     <div>
       {/* Face tabs */}
-      <div className="flex gap-1 mb-4 bg-white rounded-2xl p-1 shadow-sm border border-gray-100">
+      <div className="flex gap-1 mb-4 bg-cream rounded-2xl p-1 shadow-sm border border-chocolate/10">
         {FACES.map((face) => (
           <button
             key={face}
             onClick={() => setActiveFace(face)}
             className={`flex-1 py-2 rounded-xl text-xs font-semibold transition-all ${
               activeFace === face
-                ? "bg-violet-500 text-white shadow-sm"
-                : "text-gray-500 hover:text-gray-700"
+                ? "bg-cobalt text-white shadow-sm"
+                : "text-chocolate/75 hover:text-chocolate"
             }`}
           >
             {face}
@@ -55,7 +55,7 @@ export function CardPreview({ generatedImage, cardText, occasion, recipientName,
             {/* Occasion overlay */}
             <div className="absolute bottom-0 left-0 right-0 px-6 py-5"
               style={{ background: `linear-gradient(to top, ${theme.accent}EE, transparent)` }}>
-              <p className="text-white text-center font-bold text-2xl" style={{ fontFamily: "Georgia, serif", textShadow: "0 1px 4px rgba(0,0,0,0.3)" }}>
+              <p className="font-display text-white text-center text-3xl" style={{ textShadow: "0 1px 4px rgba(0,0,0,0.3)" }}>
                 {theme.label}
               </p>
               <p className="text-white/80 text-center text-sm tracking-widest mt-1">{theme.pattern}</p>
@@ -79,13 +79,13 @@ export function CardPreview({ generatedImage, cardText, occasion, recipientName,
         {activeFace === "Inside Right" && (
           <div className="px-8 py-10 flex flex-col justify-center" style={{ aspectRatio: "5/7", fontFamily: "Georgia, serif" }}>
             {recipientName && (
-              <p className="font-bold text-lg mb-5" style={{ color: theme.accent }}>
+              <p className="font-display text-xl mb-5" style={{ color: theme.accent }}>
                 Dear {recipientName},
               </p>
             )}
-            <p className="text-gray-700 leading-relaxed text-sm whitespace-pre-wrap flex-1">{cardText}</p>
+            <p className="text-chocolate leading-relaxed text-sm whitespace-pre-wrap flex-1">{cardText}</p>
             {senderName && (
-              <p className="font-bold mt-6 text-right text-base" style={{ color: theme.accent }}>
+              <p className="font-display mt-6 text-right text-lg" style={{ color: theme.accent }}>
                 With love, {senderName} {theme.emoji}
               </p>
             )}
@@ -108,7 +108,7 @@ export function CardPreview({ generatedImage, cardText, occasion, recipientName,
         )}
       </div>
 
-      <p className="text-center text-xs text-gray-400 mt-3">
+      <p className="text-center text-xs text-chocolate/70 mt-3">
         {activeFace === "Front" && "The front of your card — AI-generated artwork"}
         {activeFace === "Inside Left" && "Inside left — decorative panel"}
         {activeFace === "Inside Right" && "Inside right — your personal message"}

@@ -1,8 +1,15 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Abril_Fatface, Inter } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"] });
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+
+// Free, high-contrast display serif — closest Google Font to Begild
+const displaySerif = Abril_Fatface({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-display-serif",
+});
 
 export const metadata: Metadata = {
   title: "Paperwave — AI Greeting Cards",
@@ -15,8 +22,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={inter.className}>
-      <body>{children}</body>
+    <html lang="en" className={`${inter.variable} ${displaySerif.variable}`}>
+      <body className="font-sans">{children}</body>
     </html>
   );
 }
