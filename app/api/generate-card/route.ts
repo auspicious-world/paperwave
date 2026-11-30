@@ -15,13 +15,14 @@ export async function POST(req: NextRequest) {
 
   const occasionDesc = occasionPrompts[occasion] || "a heartfelt";
 
-  const response = await client.messages.create({
-    model: "claude-sonnet-4-6",
-    max_tokens: 512,
-    messages: [
-      {
-        role: "user",
-        content: `Write ${occasionDesc} greeting card message.
+  try {
+    const response = await client.messages.create({
+      model: "claude-sonnet-4-6",
+      max_tokens: 512,
+      messages: [
+        {
+          role: "user",
+          content: `Write ${occasionDesc} greeting card message.
 ${recipientName ? `The recipient's name is ${recipientName}.` : ""}
 The sender's personal note: "${message}"
 
@@ -32,12 +33,19 @@ Write a beautiful, warm greeting card message that:
 
 Keep it to 4-6 sentences total. Make it feel genuine and personal, not generic.
 Return ONLY the card message text, no explanations or formatting.`,
-      },
-    ],
-  });
+        },
+      ],
+    });
 
-  const cardText =
-    response.content[0].type === "text" ? response.content[0].text : "";
+    const cardText =
+      response.content[0].type === "text" ? response.content[0].text : "";
 
-  return NextResponse.json({ cardText });
+    return NextResponse.json({ cardText });
+  } catch (error) {
+    console.error("Card text generation error:", error);
+    return NextResponse.json(
+      { error: "Couldn't write the card message. Please try again." },
+      { status: 500 }
+    );
+  }
 }

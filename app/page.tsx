@@ -3,6 +3,7 @@
 import { useState, useRef } from "react";
 import { useUploadThing } from "@/lib/uploadthing-client";
 import { CardPreview } from "@/components/CardPreview";
+import { RabbitLoader } from "@/components/RabbitLoader";
 
 const OCCASIONS = [
   { value: "birthday", label: "Birthday", emoji: "🎂", bg: "bg-cream text-chocolate", border: "border-chocolate", desc: "Another trip around the sun!" },
@@ -47,6 +48,7 @@ export default function Home() {
   const [cardText, setCardText] = useState("");
   const [generating, setGenerating] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { startUpload } = useUploadThing("imageUploader", {
@@ -76,6 +78,7 @@ export default function Home() {
   const handleGenerate = async () => {
     if (photos.length === 0 || !form.style || !form.pose) return;
     setGenerating(true);
+    setError(null);
     try {
       const [imageRes, textRes] = await Promise.all([
         fetch("/api/generate-image", {
@@ -96,16 +99,20 @@ export default function Home() {
         }),
       ]);
 
-      const imageData = await imageRes.json();
-      const textData = await textRes.json();
+      const imageData = await imageRes.json().catch(() => ({}));
+      const textData = await textRes.json().catch(() => ({}));
 
-      if (imageData.imageData) {
-        setGeneratedImage({ data: imageData.imageData, mimeType: imageData.mimeType });
+      if (!imageRes.ok || !imageData.imageData) {
+        throw new Error(imageData.error || "Couldn't create the card picture. Please try again.");
       }
-      if (textData.cardText) setCardText(textData.cardText);
+
+      setGeneratedImage({ data: imageData.imageData, mimeType: imageData.mimeType });
+      // If the message failed, still show the card; the message box stays editable.
+      setCardText(textRes.ok && textData.cardText ? textData.cardText : "");
       setStep("preview");
-    } catch {
-      alert("Failed to generate card. Please try again.");
+      window.scrollTo({ top: 0 });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong. Please try again.");
     } finally {
       setGenerating(false);
     }
@@ -116,6 +123,7 @@ export default function Home() {
     setPhotos([]);
     setGeneratedImage(null);
     setCardText("");
+    setError(null);
     setForm({ occasion: "", recipientName: "", senderName: "", message: "", style: "", pose: "" });
   };
 
@@ -139,7 +147,17 @@ export default function Home() {
         </div>
       </header>
 
-      <div className="max-w-2xl mx-auto px-6 pb-16">
+      <div className={`${step === "preview" ? "max-w-4xl" : "max-w-2xl"} mx-auto px-6 pb-16`}>
+        {error && (
+          <div role="alert" className="mb-6 rounded-2xl border-2 border-chocolate bg-cream px-5 py-4 flex items-start gap-3">
+            <span className="text-xl" aria-hidden="true">⚠️</span>
+            <div className="flex-1 text-sm text-chocolate">
+              <p className="font-semibold">We couldn&apos;t make your card</p>
+              <p className="mt-0.5">{error}</p>
+            </div>
+            <button onClick={() => setError(null)} className="text-chocolate/70 hover:text-chocolate text-lg" aria-label="Dismiss">×</button>
+          </div>
+        )}
 
         {/* STEP 1: Occasion */}
         {step === "occasion" && (
@@ -297,14 +315,7 @@ export default function Home() {
                 disabled={!canGenerate || generating}
                 className="w-full py-4 bg-cobalt text-white rounded-2xl font-bold text-lg hover:bg-cobalt-dark disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg hover:shadow-xl flex items-center justify-center gap-2"
               >
-                {generating ? (
-                  <>
-                    <div className="w-5 h-5 border-white border-t-transparent rounded-full animate-spin" style={{ borderWidth: "2px", borderStyle: "solid" }} />
-                    Creating your card... this takes ~30s
-                  </>
-                ) : (
-                  <>✨ Make my card</>
-                )}
+                {generating ? "Creating your card…" : "✨ Make my card"}
               </button>
             </div>
           </div>
@@ -315,12 +326,13 @@ export default function Home() {
           <div>
             <div className="text-center mb-6 mt-4">
               <h2 className="font-display text-3xl text-chocolate">Here&apos;s your card! 🎉</h2>
-              <p className="text-chocolate/75 text-sm mt-1">Swipe through all four faces of your card</p>
+              <p className="text-chocolate/75 text-sm mt-1">Flip between the outside and inside, and edit any text you like</p>
             </div>
 
             <CardPreview
               generatedImage={generatedImage}
               cardText={cardText}
+              onCardTextChange={setCardText}
               occasion={form.occasion}
               recipientName={form.recipientName}
               senderName={form.senderName}
@@ -338,12 +350,14 @@ export default function Home() {
                 onClick={() => setStep("details")}
                 className="flex-1 py-3.5 bg-cream border-2 border-chocolate text-chocolate rounded-2xl font-bold hover:bg-cream transition-all"
               >
-                ← Edit
+                ← Edit details
               </button>
             </div>
           </div>
         )}
       </div>
+
+      <RabbitLoader active={generating} />
     </main>
   );
 }

@@ -20,11 +20,24 @@ const POSE_PROMPTS: Record<string, string> = {
   solo: "in a confident and joyful solo portrait pose",
 };
 
-export async function POST(req: NextRequest) {
-  try {
-    const { imageUrls, names, style, pose, occasion } = await req.json();
+// Override with GEMINI_IMAGE_MODEL if Google retires this model.
+const IMAGE_MODEL = process.env.GEMINI_IMAGE_MODEL || "gemini-3.1-flash-image";
 
-    const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
+export async function POST(req: NextRequest) {
+  if (!process.env.GEMINI_API_KEY) {
+    return NextResponse.json(
+      { error: "Image generation isn't set up yet: GEMINI_API_KEY is missing on the server." },
+      { status: 500 }
+    );
+  }
+
+  try {
+    const { imageUrls, names = [], style, pose, occasion } = await req.json();
+    if (!Array.isArray(imageUrls) || imageUrls.length === 0) {
+      return NextResponse.json({ error: "Please add at least one photo." }, { status: 400 });
+    }
+
+    const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
     // Fetch and convert images to base64
     const imageParts = await Promise.all(
@@ -46,9 +59,9 @@ export async function POST(req: NextRequest) {
     const prompt = `Create a ${styleDesc} greeting card illustration. ${namesDesc} Show them ${poseDesc}. The occasion is ${occasion}. Make it warm, joyful, and celebratory. Portrait orientation. Do not include any text or words in the image.`;
 
     const response = await ai.models.generateContent({
-      model: "gemini-2.0-flash-preview-image-generation",
+      model: IMAGE_MODEL,
       contents: [{ parts: [...imageParts, { text: prompt }] }],
-      config: { responseModalities: ["TEXT", "IMAGE"] },
+      config: { responseModalities: ["TEXT", "IMAGE"], imageConfig: { aspectRatio: "3:4" } },
     });
 
     for (const part of response.candidates?.[0]?.content?.parts ?? []) {
@@ -60,9 +73,18 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    return NextResponse.json({ error: "No image generated" }, { status: 500 });
+    return NextResponse.json(
+      { error: "The AI didn't return a picture this time. Please try again." },
+      { status: 502 }
+    );
   } catch (error) {
     console.error("Image generation error:", error);
-    return NextResponse.json({ error: "Failed to generate image" }, { status: 500 });
+    const message = error instanceof Error ? error.message : String(error);
+    const friendly = /API key not valid|API_KEY_INVALID|PERMISSION_DENIED/i.test(message)
+      ? "The Gemini API key was rejected. Check GEMINI_API_KEY on the server."
+      : /not found|is not supported/i.test(message)
+        ? `The image model "${IMAGE_MODEL}" isn't available. Set GEMINI_IMAGE_MODEL to a current model.`
+        : "Image generation failed. Please try again.";
+    return NextResponse.json({ error: friendly }, { status: 500 });
   }
 }
